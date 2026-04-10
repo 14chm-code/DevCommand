@@ -1,21 +1,25 @@
--- LOCAL DEV TOOL ULTIMATE EDITION 😎
--- LocalScript ONLY
+-- LOCAL DEV TOOL (POWER EDITION 😎)
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RS = game:GetService("RunService")
-local Lighting = game:GetService("Lighting")
 
 local player = Players.LocalPlayer
 local mouse = player:GetMouse()
-local char = player.Character or player.CharacterAdded:Wait()
+
+local function getChar()
+	return player.Character or player.CharacterAdded:Wait()
+end
+
+local char = getChar()
 local hum = char:WaitForChild("Humanoid")
 
 -----------------------------------------------------------
 -- GUI
 -----------------------------------------------------------
 
-local gui = Instance.new("ScreenGui", player.PlayerGui)
+local gui = Instance.new("ScreenGui")
+gui.Parent = player:WaitForChild("PlayerGui")
 gui.ResetOnSpawn = false
 
 local frame = Instance.new("Frame", gui)
@@ -35,8 +39,6 @@ title.TextSize = 20
 
 local list = Instance.new("UIListLayout", frame)
 list.Padding = UDim.new(0,6)
-list.HorizontalAlignment = Enum.HorizontalAlignment.Center
-list.VerticalAlignment = Enum.VerticalAlignment.Top
 
 title.LayoutOrder = 0
 
@@ -52,48 +54,57 @@ local function Btn(txt)
 end
 
 -----------------------------------------------------------
--- SPEED
+-- SPEED (MAX 300 🔥)
 -----------------------------------------------------------
 
 local speed = 16
 local speedBtn = Btn("Speed : 16")
 
 speedBtn.MouseButton1Click:Connect(function()
-	speed += 8
-	if speed > 80 then speed = 16 end
+	speed += 16
+	if speed > 300 then speed = 16 end
 	hum.WalkSpeed = speed
 	speedBtn.Text = "Speed : "..speed
 end)
 
 -----------------------------------------------------------
--- JUMP
+-- JUMP (MAX 500 🔥)
 -----------------------------------------------------------
 
 local jump = 50
 local jumpBtn = Btn("Jump : 50")
 
 jumpBtn.MouseButton1Click:Connect(function()
-	jump += 25
-	if jump > 200 then jump = 50 end
+	jump += 50
+	if jump > 500 then jump = 50 end
 	hum.JumpPower = jump
 	jumpBtn.Text = "Jump : "..jump
 end)
 
 -----------------------------------------------------------
--- GRAVITY
+-- GRAVITY (25까지 🔥)
 -----------------------------------------------------------
 
 local g = 196
 local gBtn = Btn("Gravity : 196")
 
 gBtn.MouseButton1Click:Connect(function()
-	if g == 196 then g = 100 elseif g == 100 then g = 50 else g = 196 end
+	if g == 196 then
+		g = 100
+	elseif g == 100 then
+		g = 50
+	elseif g == 50 then
+		g = 25
+	else
+		g = 196
+	end
+	
 	workspace.Gravity = g
 	gBtn.Text = "Gravity : "..g
 end)
 
 -----------------------------------------------------------
--- TP TO MOUSE
+-- TP
 -----------------------------------------------------------
 
 local tp = Btn("TP To Mouse")
@@ -117,9 +128,11 @@ noclipBtn.MouseButton1Click:Connect(function()
 end)
 
 RS.Stepped:Connect(function()
-	if noclip then
+	if noclip and char then
 		for _,v in pairs(char:GetDescendants()) do
-			if v:IsA("BasePart") then v.CanCollide=false end
+			if v:IsA("BasePart") then
+				v.CanCollide = false
+			end
 		end
 	end
 end)
@@ -137,8 +150,8 @@ flyBtn.MouseButton1Click:Connect(function()
 end)
 
 RS.RenderStepped:Connect(function()
-	if flying then
-		char:TranslateBy(workspace.CurrentCamera.CFrame.LookVector*1.2)
+	if flying and char then
+		char:TranslateBy(workspace.CurrentCamera.CFrame.LookVector * 1.5)
 	end
 end)
 
@@ -165,9 +178,12 @@ espBtn.MouseButton1Click:Connect(function()
 	espOn = not espOn
 	espBtn.Text = "ESP : "..(espOn and "ON" or "OFF")
 	clear()
+
 	if espOn then
 		for _,p in pairs(Players:GetPlayers()) do
-			if p.Character then addESP(p.Character) end
+			if p ~= player and p.Character then
+				addESP(p.Character)
+			end
 		end
 	end
 end)
@@ -201,111 +217,37 @@ reset.MouseButton1Click:Connect(function()
 end)
 
 -----------------------------------------------------------
--- UI TOGGLE
+-- UI TOGGLE (G + Insert)
 -----------------------------------------------------------
 
 UIS.InputBegan:Connect(function(input,gp)
 	if gp then return end
-	if input.KeyCode == Enum.KeyCode.Insert then
+
+	if input.KeyCode == Enum.KeyCode.Insert
+	or input.KeyCode == Enum.KeyCode.G then
+
 		gui.Enabled = not gui.Enabled
 	end
 end)
 
 -----------------------------------------------------------
--- CLONE SYSTEM ❤️ 핵심
+-- 죽으면 GUI 삭제 💀
 -----------------------------------------------------------
 
-local clones = {}
-local activeClone = nil
-local controlling = false
+hum.Died:Connect(function()
+	if gui then
+		gui:Destroy()
+	end
+end)
 
-local cloneBtn = Btn("Create Clone")
-local controlBtn = Btn("Control Clone : OFF")
-local deleteBtn = Btn("Delete Clones")
+player.CharacterAdded:Connect(function(c)
+	char = c
+	hum = char:WaitForChild("Humanoid")
 
-cloneBtn.MouseButton1Click:Connect(function()
-
-	local c = char:Clone()
-	c.Parent = workspace
-	c:MoveTo(char.PrimaryPart.Position + Vector3.new(0,3,0))
-
-	for _,h in pairs(c:GetDescendants()) do
-		if h:IsA("BasePart") then
-			h.CanCollide = true
-			h.Massless = false
+	hum.Died:Connect(function()
+		if gui then
+			gui:Destroy()
 		end
-	end
-	
-	table.insert(clones,c)
-	activeClone = c
+	end)
 end)
 
-controlBtn.MouseButton1Click:Connect(function()
-	if not activeClone then return end
-	
-	controlling = not controlling
-	controlBtn.Text = "Control Clone : "..(controlling and "ON" or "OFF")
-	
-	if controlling then
-		cam.CameraSubject = activeClone:WaitForChild("Humanoid")
-	else
-		cam.CameraSubject = hum
-	end
-end)
-
-deleteBtn.MouseButton1Click:Connect(function()
-	for _,c in pairs(clones) do
-		c:Destroy()
-	end
-	clones = {}
-	activeClone=nil
-	controlling=false
-	controlBtn.Text="Control Clone : OFF"
-end)
-
------------------------------------------------------------
--- CLONE MOVEMENT
------------------------------------------------------------
-
-local moveInput = {
-	W=false,S=false,A=false,D=false,Space=false,Shift=false
-}
-
-UIS.InputBegan:Connect(function(input,gp)
-	if gp then return end
-	if not controlling or not activeClone then return end
-	
-	if input.KeyCode==Enum.KeyCode.W then moveInput.W=true end
-	if input.KeyCode==Enum.KeyCode.S then moveInput.S=true end
-	if input.KeyCode==Enum.KeyCode.A then moveInput.A=true end
-	if input.KeyCode==Enum.KeyCode.D then moveInput.D=true end
-	if input.KeyCode==Enum.KeyCode.Space then moveInput.Space=true end
-end)
-
-UIS.InputEnded:Connect(function(input)
-	if input.KeyCode==Enum.KeyCode.W then moveInput.W=false end
-	if input.KeyCode==Enum.KeyCode.S then moveInput.S=false end
-	if input.KeyCode==Enum.KeyCode.A then moveInput.A=false end
-	if input.KeyCode==Enum.KeyCode.D then moveInput.D=false end
-	if input.KeyCode==Enum.KeyCode.Space then moveInput.Space=false end
-end)
-
-RS.RenderStepped:Connect(function()
-	if controlling and activeClone then
-		
-		local h = activeClone:FindFirstChild("Humanoid")
-		if not h then return end
-		
-		local dir = Vector3.new(
-			(moveInput.D and 1 or 0) - (moveInput.A and 1 or 0),
-			0,
-			(moveInput.S and 1 or 0) - (moveInput.W and 1 or 0)
-		)
-		
-		h:Move(dir)
-		
-		if moveInput.Space then
-			h.Jump = true
-		end
-	end
-end)
